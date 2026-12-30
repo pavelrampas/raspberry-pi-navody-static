@@ -4,41 +4,34 @@ RewriteEngine On
 RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
 RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
 
+AddDefaultCharset utf-8
 <IfModule mod_mime.c>
-	AddType application/manifest+json webmanifest
-
-	AddDefaultCharset utf-8
-	AddCharset utf-8 .css .js .svg
-	AddType "text/css; charset=utf-8" .css
-	AddType "application/javascript; charset=utf-8" .js
-	AddType "application/javascript; charset=utf-8" .svg
+    AddCharset utf-8 .css
 </IfModule>
 
 # Cache-Control is set below, the Expires header is not needed
 <IfModule mod_expires.c>
-	ExpiresActive Off
+    ExpiresActive Off
 </IfModule>
 
 # gzip compression
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/x-javascript text/javascript application/javascript application/json
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml
 </IfModule>
 
-# Security
 <IfModule mod_headers.c>
-    # Short cache by default (pages, rss.xml, sitemap.xml, redirects), long cache only for the assets listed below.
+    # Cache: short by default, 30 days for assets (file names are not versioned, so no "immutable")
     Header set Cache-Control "max-age=180"
-    <FilesMatch "\.(php)$">
-        Header set Cache-Control "max-age=0"
+    <FilesMatch "\.(css|jpg|png|ico)$">
+        Header set Cache-Control "max-age=2592000"
     </FilesMatch>
-    <FilesMatch "\.(css|js|webmanifest|gif|jpeg|jpg|png|pdf|json|ico|icon)$">
-        Header set Cache-Control "max-age=31536000, immutable"
-    </FilesMatch>
-    <FilesMatch "\.html$">
-        Header set Content-Security-Policy "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; object-src 'self'; font-src 'self' data:; frame-ancestors 'self';"
-    </FilesMatch>
-    Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
-    Header always set X-Content-Type-Options nosniff
+
+    # Security: deliberately without FilesMatch and env=, LiteSpeed does not apply those in subdirectories
+    Header always set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Header always set Strict-Transport-Security "max-age=31536000"
+    Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "no-referrer"
-    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), fullscreen=(self)"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Resource-Policy "same-site"
 </IfModule>
